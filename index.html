@@ -1,0 +1,2605 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Stirling-PDF v3.6.2 — Redact Tool HITL Prototype (Issues #9317 &amp; #9194)</title>
+  <style>
+    :root {
+      --slate-950: #0f172a;
+      --slate-900: #1e293b;
+      --slate-700: #334155;
+      --slate-500: #64748b;
+      --slate-400: #94a3b8;
+      --slate-300: #cbd5e1;
+      --slate-200: #e2e8f0;
+      --slate-100: #f1f5f9;
+      --slate-50: #f8fafc;
+      --blue-600: #2563eb;
+      --blue-700: #1d4ed8;
+      --blue-50: #eff6ff;
+      --blue-200: #bfdbfe;
+      --red-600: #dc2626;
+      --red-500: #ef4444;
+      --red-bg: rgba(239, 68, 68, 0.16);
+      --green-600: #16a34a;
+      --green-50: #f0fdf4;
+      --amber-600: #d97706;
+      --amber-50: #fffbeb;
+      --amber-200: #fde68a;
+      --find-yellow: #fef08a;
+      --find-active: #84cc16;
+      --stirling-red: #dc2626;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+      background: #e5e7eb;
+      color: var(--slate-900);
+      height: 100vh;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+      font-size: 13px;
+    }
+
+    /* ================= PROTOTYPE CONTROL RIBBON ================= */
+    .proto-ribbon {
+      background: var(--slate-950);
+      color: #f8fafc;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 7px 14px;
+      font-size: 12px;
+      flex-shrink: 0;
+      border-bottom: 1px solid #334155;
+      flex-wrap: wrap;
+      z-index: 50;
+    }
+
+    .proto-ribbon-left,
+    .proto-ribbon-right {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .proto-badge {
+      background: #1e293b;
+      border: 1px solid #475569;
+      color: #e2e8f0;
+      padding: 3px 8px;
+      border-radius: 999px;
+      font-weight: 600;
+      font-size: 11px;
+      letter-spacing: 0.01em;
+      white-space: nowrap;
+    }
+
+    .proto-seg {
+      display: inline-flex;
+      background: #1e293b;
+      border: 1px solid #334155;
+      border-radius: 7px;
+      padding: 2px;
+    }
+
+    .proto-seg button {
+      background: transparent;
+      border: none;
+      color: #cbd5e1;
+      padding: 4px 10px;
+      border-radius: 5px;
+      font-size: 11.5px;
+      font-weight: 500;
+      cursor: pointer;
+      transition: all 0.15s;
+      white-space: nowrap;
+    }
+
+    .proto-seg button.active {
+      background: var(--blue-600);
+      color: #ffffff;
+      box-shadow: 0 1px 2px rgba(0, 0, 0, 0.3);
+    }
+
+    .proto-seg button:hover:not(.active) {
+      color: #fff;
+    }
+
+    .proto-toggle {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      cursor: pointer;
+      color: #e2e8f0;
+      font-size: 11.5px;
+      user-select: none;
+      white-space: nowrap;
+    }
+
+    .proto-toggle input {
+      accent-color: var(--blue-600);
+      width: 14px;
+      height: 14px;
+      cursor: pointer;
+    }
+
+    .proto-btn {
+      background: #1e293b;
+      color: #f8fafc;
+      border: 1px solid #475569;
+      padding: 4px 10px;
+      border-radius: 6px;
+      font-size: 11.5px;
+      font-weight: 500;
+      cursor: pointer;
+      transition: background 0.15s;
+      white-space: nowrap;
+    }
+
+    .proto-btn:hover {
+      background: #334155;
+    }
+
+    .proto-btn-accent {
+      background: #d97706;
+      border-color: #f59e0b;
+      color: #fff;
+    }
+
+    .proto-btn-accent:hover {
+      background: #b45309;
+    }
+
+    /* Collapsible Legend Strip */
+    .proto-legend {
+      background: #1e293b;
+      color: #e2e8f0;
+      padding: 6px 14px;
+      font-size: 11.5px;
+      display: flex;
+      align-items: center;
+      gap: 16px;
+      flex-wrap: wrap;
+      border-bottom: 1px solid #334155;
+      flex-shrink: 0;
+    }
+
+    .proto-legend.hidden {
+      display: none;
+    }
+
+    .legend-item {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .callout-pill {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 18px;
+      height: 18px;
+      border-radius: 999px;
+      background: var(--blue-600);
+      color: #ffffff;
+      font-size: 11px;
+      font-weight: 700;
+      flex-shrink: 0;
+      box-shadow: 0 1px 4px rgba(37, 99, 235, 0.45);
+    }
+
+    body.hide-callouts .ui-callout {
+      display: none !important;
+    }
+
+    body.hide-callouts .callout-ring {
+      outline: none !important;
+      box-shadow: none !important;
+    }
+
+    .callout-ring {
+      position: relative;
+      outline: 2px dashed rgba(37, 99, 235, 0.75);
+      outline-offset: 2px;
+      border-radius: 8px;
+    }
+
+    .ui-callout {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 18px;
+      height: 18px;
+      border-radius: 999px;
+      background: var(--blue-600);
+      color: #fff;
+      font-size: 10.5px;
+      font-weight: 700;
+      box-shadow: 0 2px 6px rgba(37, 99, 235, 0.5);
+      flex-shrink: 0;
+      vertical-align: middle;
+    }
+
+    /* ================= STIRLING-PDF APP SHELL ================= */
+    .app-shell {
+      display: flex;
+      flex: 1;
+      min-height: 0;
+      background: #ffffff;
+    }
+
+    /* Far-left narrow icon rail */
+    .icon-rail {
+      width: 48px;
+      background: var(--slate-50);
+      border-right: 1px solid var(--slate-200);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      padding: 10px 0;
+      gap: 10px;
+      flex-shrink: 0;
+    }
+
+    .rail-logo {
+      width: 30px;
+      height: 30px;
+      margin-bottom: 6px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .rail-btn {
+      width: 34px;
+      height: 34px;
+      border-radius: 8px;
+      border: none;
+      background: transparent;
+      color: var(--slate-500);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+    }
+
+    .rail-btn.active {
+      background: #1e293b;
+      color: #fff;
+    }
+
+    .rail-btn:hover:not(.active) {
+      background: var(--slate-200);
+      color: var(--slate-900);
+    }
+
+    .rail-spacer {
+      flex: 1;
+    }
+
+    /* PDF Library Sidebar */
+    .library-sidebar {
+      width: 190px;
+      background: var(--slate-50);
+      border-right: 1px solid var(--slate-200);
+      display: flex;
+      flex-direction: column;
+      padding: 12px 10px;
+      flex-shrink: 0;
+    }
+
+    .lib-brand {
+      font-size: 16px;
+      font-weight: 700;
+      color: var(--slate-900);
+      margin-bottom: 14px;
+      padding-left: 4px;
+      letter-spacing: -0.02em;
+    }
+
+    .lib-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 11.5px;
+      font-weight: 600;
+      color: var(--slate-700);
+      margin-bottom: 8px;
+      padding: 0 4px;
+    }
+
+    .lib-section-label {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 11px;
+      font-weight: 600;
+      color: var(--slate-500);
+      margin: 10px 4px 6px;
+    }
+
+    .lib-file-card {
+      background: var(--green-50);
+      border: 1px solid #bbf7d0;
+      border-radius: 8px;
+      padding: 8px;
+      display: flex;
+      align-items: flex-start;
+      gap: 8px;
+      cursor: pointer;
+    }
+
+    .lib-check {
+      width: 18px;
+      height: 18px;
+      border-radius: 999px;
+      background: var(--green-600);
+      color: #fff;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+      margin-top: 1px;
+    }
+
+    .lib-file-name {
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--slate-900);
+      word-break: break-all;
+    }
+
+    .lib-file-meta {
+      font-size: 10.5px;
+      color: var(--slate-500);
+      margin-top: 2px;
+    }
+
+    .lib-muted {
+      font-size: 11px;
+      color: var(--slate-400);
+      padding: 4px 6px;
+    }
+
+    /* Center Column */
+    .center-col {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      min-width: 0;
+      background: #e5e7eb;
+    }
+
+    .main-toolbar {
+      height: 44px;
+      background: #ffffff;
+      border-bottom: 1px solid var(--slate-200);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 0 12px;
+      gap: 8px;
+      flex-shrink: 0;
+      overflow-x: auto;
+    }
+
+    .toolbar-tabs {
+      display: flex;
+      align-items: center;
+      gap: 2px;
+    }
+
+    .tb-tab {
+      border: none;
+      background: transparent;
+      color: var(--slate-700);
+      font-size: 12px;
+      font-weight: 500;
+      padding: 6px 9px;
+      border-radius: 6px;
+      cursor: pointer;
+      white-space: nowrap;
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+    }
+
+    .tb-tab:hover:not(.active) {
+      background: var(--slate-100);
+    }
+
+    .tb-tab.active {
+      background: var(--blue-50);
+      color: var(--blue-600);
+      font-weight: 600;
+      border: 1px solid var(--blue-200);
+    }
+
+    .toolbar-right {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-shrink: 0;
+    }
+
+    .tb-search-fake {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      background: var(--slate-100);
+      border: 1px solid var(--slate-200);
+      border-radius: 6px;
+      padding: 4px 10px;
+      font-size: 11.5px;
+      color: var(--slate-500);
+      white-space: nowrap;
+    }
+
+    .tb-kbd {
+      background: #fff;
+      border: 1px solid var(--slate-300);
+      border-radius: 4px;
+      padding: 0 4px;
+      font-size: 10px;
+      color: var(--slate-500);
+    }
+
+    /* ================= DOCKED BARS ABOVE CANVAS ================= */
+    .search-mark-bar {
+      background: #ffffff;
+      border-bottom: 1px solid var(--slate-200);
+      padding: 8px 12px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+      flex-shrink: 0;
+      box-shadow: 0 1px 3px rgba(0, 0, 0, 0.04);
+      z-index: 10;
+    }
+
+    .search-mark-bar.hidden {
+      display: none;
+    }
+
+    .sm-input-wrap {
+      display: flex;
+      align-items: center;
+      border: 1px solid var(--slate-300);
+      border-radius: 6px;
+      padding: 0 8px;
+      background: #fff;
+      height: 30px;
+      min-width: 190px;
+      flex: 1;
+      max-width: 280px;
+    }
+
+    .sm-input-wrap:focus-within {
+      border-color: var(--blue-600);
+      box-shadow: 0 0 0 2px rgba(37, 99, 235, 0.15);
+    }
+
+    .sm-input-wrap input {
+      border: none;
+      outline: none;
+      width: 100%;
+      font-size: 12px;
+      color: var(--slate-900);
+    }
+
+    .sm-flags {
+      display: inline-flex;
+      gap: 4px;
+      align-items: center;
+    }
+
+    .flag-btn {
+      border: 1px solid var(--slate-300);
+      background: #fff;
+      color: var(--slate-700);
+      font-size: 11px;
+      font-weight: 600;
+      padding: 4px 7px;
+      border-radius: 5px;
+      cursor: pointer;
+      height: 28px;
+    }
+
+    .flag-btn.active {
+      background: var(--blue-50);
+      border-color: var(--blue-600);
+      color: var(--blue-700);
+    }
+
+    .sm-nav {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      font-size: 11.5px;
+      color: var(--slate-700);
+      font-weight: 600;
+    }
+
+    .sm-icon-btn {
+      border: 1px solid var(--slate-300);
+      background: #fff;
+      width: 26px;
+      height: 26px;
+      border-radius: 5px;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      color: var(--slate-700);
+      font-size: 10px;
+    }
+
+    .sm-icon-btn:hover {
+      background: var(--slate-100);
+    }
+
+    .sm-btn {
+      border: 1px solid var(--slate-300);
+      background: #fff;
+      color: var(--slate-900);
+      font-size: 11.5px;
+      font-weight: 600;
+      padding: 5px 10px;
+      border-radius: 6px;
+      cursor: pointer;
+      height: 28px;
+      white-space: nowrap;
+    }
+
+    .sm-btn:hover {
+      background: var(--slate-100);
+    }
+
+    .sm-btn-primary {
+      background: var(--blue-600);
+      border-color: var(--blue-600);
+      color: #fff;
+    }
+
+    .sm-btn-primary:hover {
+      background: var(--blue-700);
+    }
+
+    /* Inline Confirm Bar for Mark All > 10 */
+    .inline-confirm {
+      background: var(--amber-50);
+      border-bottom: 1px solid var(--amber-200);
+      color: #92400e;
+      padding: 7px 14px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      font-size: 12px;
+      flex-shrink: 0;
+    }
+
+    .inline-confirm.hidden {
+      display: none;
+    }
+
+    /* Edge-style Ctrl+F Find Bar */
+    .find-bar-overlay {
+      position: absolute;
+      top: 12px;
+      right: 18px;
+      background: #1f2937;
+      color: #f9fafb;
+      border-radius: 8px;
+      padding: 6px 10px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      box-shadow: 0 10px 25px rgba(0, 0, 0, 0.28);
+      z-index: 30;
+    }
+
+    .find-bar-overlay.hidden {
+      display: none;
+    }
+
+    .find-bar-overlay input {
+      background: #111827;
+      border: 1px solid #4b5563;
+      color: #fff;
+      border-radius: 4px;
+      padding: 4px 8px;
+      font-size: 12px;
+      width: 170px;
+      outline: none;
+    }
+
+    .find-bar-overlay input:focus {
+      border-color: #60a5fa;
+    }
+
+    .find-count {
+      font-size: 11.5px;
+      color: #d1d5db;
+      min-width: 46px;
+      text-align: center;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .find-bar-overlay button {
+      background: transparent;
+      border: none;
+      color: #e5e7eb;
+      cursor: pointer;
+      padding: 2px 5px;
+      border-radius: 4px;
+      font-size: 12px;
+    }
+
+    .find-bar-overlay button:hover {
+      background: #374151;
+    }
+
+    /* ================= PDF VIEWPORT & SHEET ================= */
+    .pdf-viewport {
+      flex: 1;
+      position: relative;
+      overflow: auto;
+      padding: 18px 20px 64px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+    }
+
+    .pdf-sheet {
+      background: #ffffff;
+      width: 720px;
+      min-height: 760px;
+      box-shadow: 0 4px 18px rgba(0, 0, 0, 0.14);
+      padding: 58px 54px 54px;
+      font-family: 'Times New Roman', Times, Georgia, serif;
+      font-size: 13.6px;
+      line-height: 1.52;
+      color: #111827;
+      transform-origin: top center;
+      flex-shrink: 0;
+      user-select: text;
+    }
+
+    .pdf-line {
+      white-space: nowrap;
+      margin-bottom: 1px;
+    }
+
+    .pdf-space {
+      display: inline-block;
+      width: 4.5px;
+    }
+
+    .pdf-second-wrap-line1 {
+      white-space: nowrap;
+      margin-top: 22px;
+      padding-left: 446px;
+    }
+
+    .pdf-second-wrap-line2 {
+      white-space: nowrap;
+      padding-left: 446px;
+    }
+
+    .pdf-control-line {
+      white-space: nowrap;
+      margin-top: 22px;
+      font-size: 13.8px;
+    }
+
+    /* Addressable token spans */
+    .ic-frag {
+      display: inline;
+      position: relative;
+      border-radius: 2px;
+      transition: background 0.12s, color 0.12s;
+    }
+
+    .manual-clickable .ic-frag {
+      cursor: pointer;
+    }
+
+    .manual-clickable .ic-frag:hover {
+      background: rgba(239, 68, 68, 0.08);
+    }
+
+    /* Pending Redaction Mark (Acrobat-style red dashed box) */
+    .ic-frag.pending {
+      background: var(--red-bg);
+      outline: 1.5px dashed var(--red-500);
+      outline-offset: 0px;
+    }
+
+    .ic-frag.focused {
+      outline: 2px solid var(--blue-600) !important;
+      outline-offset: 1px;
+      background: rgba(37, 99, 235, 0.18) !important;
+    }
+
+    /* Applied Permanent Redaction Box */
+    .ic-frag.redacted {
+      background: #000000 !important;
+      color: transparent !important;
+      outline: none !important;
+      user-select: none !important;
+      -webkit-user-select: none !important;
+    }
+
+    /* Search Highlights (Search & Mark bar or Edge Ctrl+F) */
+    .ic-frag.search-hit:not(.redacted),
+    mark.ctrlf-hit {
+      background: var(--find-yellow);
+      color: #111827;
+      border-radius: 2px;
+    }
+
+    .ic-frag.search-hit-active:not(.redacted),
+    mark.ctrlf-hit.active {
+      background: var(--find-active);
+      color: #111827;
+      border-radius: 2px;
+    }
+
+    /* Bottom Viewer Controls */
+    .viewer-bottom-bar {
+      position: sticky;
+      bottom: 10px;
+      margin-top: 16px;
+      background: rgba(255, 255, 255, 0.96);
+      border: 1px solid var(--slate-200);
+      border-radius: 10px;
+      padding: 6px 12px;
+      display: inline-flex;
+      align-items: center;
+      gap: 10px;
+      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
+      font-size: 12px;
+      color: var(--slate-700);
+      flex-shrink: 0;
+    }
+
+    .vb-btn {
+      border: none;
+      background: transparent;
+      color: var(--slate-700);
+      cursor: pointer;
+      padding: 3px 6px;
+      border-radius: 4px;
+      font-size: 12px;
+    }
+
+    .vb-btn:hover {
+      background: var(--slate-100);
+    }
+
+    .vb-divider {
+      width: 1px;
+      height: 16px;
+      background: var(--slate-200);
+    }
+
+    /* ================= RIGHT SIDEBAR (PDF PROCESSOR -> REDACT) ================= */
+    .right-sidebar {
+      width: 316px;
+      background: #ffffff;
+      border-left: 1px solid var(--slate-200);
+      display: flex;
+      flex-direction: column;
+      flex-shrink: 0;
+      min-height: 0;
+    }
+
+    .rs-top-header {
+      padding: 10px 14px;
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--slate-500);
+      border-bottom: 1px solid var(--slate-200);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .rs-tool-title {
+      padding: 12px 14px;
+      border-bottom: 1px solid var(--slate-100);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-weight: 700;
+      font-size: 14px;
+      color: var(--slate-900);
+    }
+
+    .rs-scroll {
+      flex: 1;
+      overflow-y: auto;
+      padding: 12px 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .rs-step {
+      border: 1px solid var(--slate-200);
+      border-radius: 8px;
+      padding: 10px 12px;
+      background: #fff;
+    }
+
+    .rs-step-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 12.5px;
+      font-weight: 700;
+      color: var(--slate-900);
+      margin-bottom: 8px;
+    }
+
+    .rs-step-header.clickable {
+      cursor: pointer;
+    }
+
+    .rs-step-num {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 18px;
+      height: 18px;
+      border-radius: 999px;
+      background: var(--slate-100);
+      color: var(--slate-700);
+      font-size: 11px;
+      font-weight: 700;
+      margin-right: 6px;
+    }
+
+    .file-pill {
+      font-size: 12px;
+      color: var(--slate-700);
+      background: var(--slate-50);
+      border: 1px solid var(--slate-200);
+      border-radius: 6px;
+      padding: 6px 9px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .seg-toggle {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      background: var(--slate-100);
+      border-radius: 7px;
+      padding: 3px;
+      border: 1px solid var(--slate-200);
+    }
+
+    .seg-toggle button {
+      border: none;
+      background: transparent;
+      padding: 6px 8px;
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--slate-500);
+      border-radius: 5px;
+      cursor: pointer;
+      transition: all 0.15s;
+    }
+
+    .seg-toggle button.active {
+      background: #fff;
+      color: var(--slate-900);
+      box-shadow: 0 1px 2px rgba(0, 0, 0, 0.08);
+    }
+
+    .common-types {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      margin-bottom: 10px;
+      font-size: 11.5px;
+      color: var(--slate-400);
+    }
+
+    .common-types label {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .sub-label {
+      font-size: 11.5px;
+      font-weight: 600;
+      color: var(--slate-700);
+      margin-bottom: 6px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .word-chips {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin-bottom: 8px;
+    }
+
+    .word-chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      background: var(--slate-100);
+      border: 1px solid var(--slate-300);
+      border-radius: 6px;
+      padding: 3px 8px;
+      font-size: 11.5px;
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      color: var(--slate-900);
+    }
+
+    .word-chip button {
+      border: none;
+      background: transparent;
+      color: var(--slate-500);
+      cursor: pointer;
+      font-size: 13px;
+      line-height: 1;
+    }
+
+    .word-chip button:hover {
+      color: var(--red-600);
+    }
+
+    .add-word-row {
+      display: flex;
+      gap: 6px;
+    }
+
+    .add-word-row input {
+      flex: 1;
+      border: 1px solid var(--slate-300);
+      border-radius: 6px;
+      padding: 6px 8px;
+      font-size: 12px;
+      outline: none;
+    }
+
+    .add-word-row input:focus {
+      border-color: var(--blue-600);
+    }
+
+    .btn-add {
+      border: 1px solid var(--slate-300);
+      background: var(--slate-50);
+      color: var(--slate-700);
+      font-size: 12px;
+      font-weight: 600;
+      padding: 0 10px;
+      border-radius: 6px;
+      cursor: pointer;
+      white-space: nowrap;
+    }
+
+    .btn-add:hover {
+      background: var(--slate-200);
+    }
+
+    .quick-fills {
+      display: flex;
+      gap: 5px;
+      flex-wrap: wrap;
+      margin-top: 6px;
+    }
+
+    .qf-btn {
+      border: 1px solid var(--slate-200);
+      background: var(--slate-50);
+      color: var(--slate-600);
+      font-size: 10.5px;
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      padding: 2px 6px;
+      border-radius: 4px;
+      cursor: pointer;
+    }
+
+    .qf-btn:hover {
+      border-color: var(--blue-600);
+      color: var(--blue-700);
+      background: var(--blue-50);
+    }
+
+    .adv-row {
+      display: flex;
+      flex-direction: column;
+      gap: 7px;
+      font-size: 12px;
+      color: var(--slate-700);
+    }
+
+    .adv-input-group {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 11.5px;
+    }
+
+    .adv-input-group input[type='number'] {
+      width: 68px;
+      border: 1px solid var(--slate-300);
+      border-radius: 5px;
+      padding: 3px 6px;
+      font-size: 12px;
+    }
+
+    .adv-check {
+      display: flex;
+      align-items: center;
+      gap: 7px;
+      font-size: 12px;
+      cursor: pointer;
+      user-select: none;
+    }
+
+    .adv-check input {
+      accent-color: var(--blue-600);
+      width: 14px;
+      height: 14px;
+    }
+
+    .adv-check.feature-highlight {
+      background: var(--blue-50);
+      padding: 6px 8px;
+      border-radius: 6px;
+    }
+
+    .inline-error {
+      color: var(--red-600);
+      font-size: 11px;
+      margin-top: 4px;
+    }
+
+    .rs-footer {
+      padding: 12px 14px;
+      border-top: 1px solid var(--slate-200);
+      background: #fff;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      flex-shrink: 0;
+    }
+
+    .btn-primary-blue {
+      width: 100%;
+      background: var(--blue-600);
+      color: #fff;
+      border: none;
+      border-radius: 7px;
+      padding: 9px 12px;
+      font-size: 12.5px;
+      font-weight: 600;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      transition: background 0.15s;
+    }
+
+    .btn-primary-blue:hover {
+      background: var(--blue-700);
+    }
+
+    .btn-dark {
+      width: 100%;
+      background: #1e293b;
+      color: #fff;
+      border: none;
+      border-radius: 7px;
+      padding: 9px 12px;
+      font-size: 12.5px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: background 0.15s;
+    }
+
+    .btn-dark:hover {
+      background: #0f172a;
+    }
+
+    .btn-dark.secondary {
+      background: #ffffff;
+      color: var(--slate-900);
+      border: 1px solid var(--slate-300);
+    }
+
+    .btn-dark.secondary:hover {
+      background: var(--slate-100);
+    }
+
+    .skip-warn {
+      font-size: 10.5px;
+      color: var(--slate-500);
+      text-align: center;
+    }
+
+    /* Manual Review Queue */
+    .queue-chips {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 5px;
+      margin-bottom: 8px;
+    }
+
+    .q-chip {
+      font-size: 10.5px;
+      font-weight: 600;
+      padding: 2px 7px;
+      border-radius: 999px;
+      background: var(--slate-100);
+      color: var(--slate-700);
+      border: 1px solid var(--slate-200);
+    }
+
+    .q-chip.blue {
+      background: var(--blue-50);
+      color: var(--blue-700);
+      border-color: var(--blue-200);
+    }
+
+    .q-chip.red {
+      background: #fef2f2;
+      color: #b91c1c;
+      border-color: #fecaca;
+    }
+
+    .queue-tabs {
+      display: flex;
+      gap: 4px;
+      margin-bottom: 8px;
+    }
+
+    .q-tab {
+      flex: 1;
+      border: 1px solid var(--slate-200);
+      background: var(--slate-50);
+      color: var(--slate-600);
+      font-size: 10.5px;
+      font-weight: 600;
+      padding: 4px 4px;
+      border-radius: 5px;
+      cursor: pointer;
+    }
+
+    .q-tab.active {
+      background: var(--slate-900);
+      color: #fff;
+      border-color: var(--slate-900);
+    }
+
+    .queue-list {
+      max-height: 230px;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      border: 1px solid var(--slate-200);
+      border-radius: 6px;
+      padding: 4px;
+      background: var(--slate-50);
+    }
+
+    .queue-item {
+      background: #fff;
+      border: 1px solid var(--slate-200);
+      border-radius: 5px;
+      padding: 5px 8px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+      font-size: 11px;
+      cursor: pointer;
+    }
+
+    .queue-item:hover {
+      border-color: var(--blue-600);
+    }
+
+    .queue-item-text {
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      color: var(--slate-900);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .queue-item-tag {
+      font-size: 9.5px;
+      padding: 1px 5px;
+      border-radius: 4px;
+      background: #fef3c7;
+      color: #92400e;
+      font-weight: 600;
+      white-space: nowrap;
+    }
+
+    .queue-item-remove {
+      border: none;
+      background: transparent;
+      color: var(--slate-400);
+      cursor: pointer;
+      font-size: 13px;
+      padding: 0 2px;
+    }
+
+    .queue-item-remove:hover {
+      color: var(--red-600);
+    }
+
+    .footer-row-2 {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 6px;
+    }
+
+    /* Post-Redaction 5 Review Card */
+    .review-thumb-card {
+      border: 1px solid var(--slate-200);
+      border-radius: 8px;
+      padding: 10px;
+      display: flex;
+      gap: 10px;
+      align-items: center;
+      background: var(--slate-50);
+      margin-bottom: 10px;
+    }
+
+    .mini-pdf {
+      width: 46px;
+      height: 58px;
+      background: #fff;
+      border: 1px solid var(--slate-300);
+      border-radius: 3px;
+      padding: 6px 5px;
+      display: flex;
+      flex-direction: column;
+      gap: 3px;
+      flex-shrink: 0;
+    }
+
+    .mini-pdf-bar {
+      height: 3px;
+      background: #000;
+      border-radius: 1px;
+    }
+
+    .verify-card {
+      background: var(--amber-50);
+      border: 1px solid var(--amber-200);
+      border-radius: 8px;
+      padding: 10px 11px;
+      display: flex;
+      flex-direction: column;
+      gap: 7px;
+      font-size: 11.5px;
+      color: #78350f;
+    }
+
+    .verify-card-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-weight: 700;
+      font-size: 12.5px;
+      color: #92400e;
+    }
+
+    .verify-stat {
+      background: #fff;
+      border: 1px solid var(--amber-200);
+      border-radius: 5px;
+      padding: 5px 8px;
+      font-weight: 600;
+      color: var(--slate-900);
+      font-size: 11.5px;
+    }
+
+    .post-tools-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 6px;
+      margin-top: 4px;
+    }
+
+    .post-tool-btn {
+      border: 1px solid var(--slate-200);
+      background: var(--slate-50);
+      color: var(--slate-600);
+      border-radius: 6px;
+      padding: 7px 8px;
+      font-size: 11.5px;
+      font-weight: 500;
+      cursor: pointer;
+      text-align: left;
+    }
+
+    .post-tool-btn:hover {
+      background: var(--slate-100);
+      color: var(--slate-900);
+    }
+
+    .legacy-box {
+      background: var(--slate-50);
+      border: 1px dashed var(--slate-300);
+      border-radius: 8px;
+      padding: 12px;
+      color: var(--slate-600);
+      font-size: 12px;
+      line-height: 1.45;
+    }
+
+    /* ================= MODAL (NOTEPAD SIMULATION) ================= */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(15, 23, 42, 0.55);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      z-index: 100;
+      padding: 16px;
+    }
+
+    .modal-backdrop.hidden {
+      display: none;
+    }
+
+    .modal-box {
+      background: #ffffff;
+      border-radius: 10px;
+      width: 100%;
+      max-width: 600px;
+      box-shadow: 0 20px 50px rgba(0, 0, 0, 0.3);
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+    }
+
+    .modal-header {
+      background: var(--slate-900);
+      color: #fff;
+      padding: 10px 14px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 13px;
+      font-weight: 600;
+    }
+
+    .modal-header button {
+      background: transparent;
+      border: none;
+      color: #cbd5e1;
+      font-size: 18px;
+      cursor: pointer;
+    }
+
+    .modal-body {
+      padding: 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .notepad-screen {
+      background: #f8fafc;
+      border: 1px solid var(--slate-300);
+      border-radius: 6px;
+      padding: 12px;
+      font-family: Consolas, 'Courier New', monospace;
+      font-size: 12px;
+      line-height: 1.5;
+      color: #0f172a;
+      max-height: 260px;
+      overflow-y: auto;
+      white-space: pre-wrap;
+    }
+
+    /* Toast */
+    .toast {
+      position: fixed;
+      bottom: 20px;
+      left: 50%;
+      transform: translateX(-50%);
+      background: var(--slate-950);
+      color: #f8fafc;
+      padding: 9px 16px;
+      border-radius: 8px;
+      font-size: 12px;
+      font-weight: 500;
+      box-shadow: 0 10px 25px rgba(0, 0, 0, 0.25);
+      z-index: 120;
+      max-width: 90vw;
+      text-align: center;
+    }
+
+    .toast.hidden {
+      display: none;
+    }
+
+    /* Responsive adjustments */
+    @media (max-width: 1080px) {
+      .library-sidebar {
+        display: none;
+      }
+      .pdf-sheet {
+        width: 680px;
+        padding: 40px 36px;
+      }
+    }
+
+    @media (max-width: 820px) {
+      body {
+        height: auto;
+        overflow: auto;
+      }
+      .app-shell {
+        flex-direction: column;
+      }
+      .icon-rail {
+        flex-direction: row;
+        width: 100%;
+        height: 44px;
+        padding: 0 10px;
+      }
+      .right-sidebar {
+        width: 100%;
+        border-left: none;
+        border-top: 1px solid var(--slate-200);
+      }
+    }
+  </style>
+</head>
+<body>
+
+  <!-- ================= PROTOTYPE CONTROL RIBBON ================= -->
+  <div class="proto-ribbon">
+    <div class="proto-ribbon-left">
+      <span class="proto-badge">Proposed UI Concept Mockup (not live software)</span>
+      <div class="proto-seg" role="group" aria-label="Prototype mode switcher">
+        <button id="btnModeCurrent" onclick="setProtoMode('current')">Current v3.6.2 (Issue #9317)</button>
+        <button id="btnModeProposed" class="active" onclick="setProtoMode('proposed')">Proposed HITL (Find → Review → Verify)</button>
+      </div>
+    </div>
+    <div class="proto-ribbon-right">
+      <label class="proto-toggle">
+        <input type="checkbox" id="chkCallouts" checked onchange="toggleCallouts(this.checked)" />
+        Show Change Callouts (1–4)
+      </label>
+      <button class="proto-btn" onclick="toggleLegend()">Changes Legend</button>
+      <button id="ribbonVerifyBtn" class="proto-btn proto-btn-accent" style="display:none;" onclick="openCtrlF('0202')">Verify Output (Ctrl+F)</button>
+      <button class="proto-btn" onclick="resetDocument()">Reset Document</button>
+    </div>
+  </div>
+
+  <div id="protoLegend" class="proto-legend">
+    <span class="legend-item"><span class="callout-pill">1</span> Cross-line hyphen matching (fixes #9317)</span>
+    <span class="legend-item"><span class="callout-pill">2</span> Mark for Redaction (Review in Manual Mode)</span>
+    <span class="legend-item"><span class="callout-pill">3</span> Manual Search &amp; Mark bar (#9194)</span>
+    <span class="legend-item"><span class="callout-pill">4</span> Post-redaction Ctrl+F verification hint</span>
+  </div>
+
+  <!-- ================= STIRLING-PDF APP SHELL ================= -->
+  <div class="app-shell">
+
+    <!-- Far-left narrow icon rail -->
+    <nav class="icon-rail" aria-label="Primary app navigation">
+      <div class="rail-logo" title="Stirling-PDF">
+        <svg width="26" height="26" viewBox="0 0 28 28" fill="none">
+          <path d="M14 2L25 14L14 26L3 14L14 2Z" fill="#dc2626"/>
+          <path d="M14 7L20 14L14 21L8 14L14 7Z" fill="#ffffff" opacity="0.28"/>
+          <path d="M9.5 11.5L18.5 16.5" stroke="#fff" stroke-width="2.2" stroke-linecap="round"/>
+        </svg>
+      </div>
+      <button class="rail-btn" title="Home">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 10.5L12 3l9 7.5V21a1 1 0 0 1-1 1h-5v-7H9v7H4a1 1 0 0 1-1-1z"/></svg>
+      </button>
+      <button class="rail-btn active" title="Redact / Edit">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 20h9"/><path d="M16.5 3.5a2.121 2.121 0 1 1 3 3L7 19l-4 1 1-4Z"/></svg>
+      </button>
+      <button class="rail-btn" title="Files">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6"/></svg>
+      </button>
+      <button class="rail-btn" title="Pipelines / Workflows">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="18" cy="18" r="3"/><circle cx="6" cy="6" r="3"/><path d="M13 6h3a2 2 0 0 1 2 2v7"/><path d="M6 9v12"/></svg>
+      </button>
+      <div class="rail-spacer"></div>
+      <button class="rail-btn" title="Settings">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09a1.65 1.65 0 0 0-1-1.51 1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09a1.65 1.65 0 0 0 1.51-1 1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33h.01a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51h.01a1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82v.01a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+      </button>
+    </nav>
+
+    <!-- PDF Library Sidebar -->
+    <aside class="library-sidebar">
+      <div class="lib-brand">Stirling</div>
+      <div class="lib-header">
+        <span>PDF Library</span>
+        <span style="color:#64748b;">+</span>
+      </div>
+      <div class="lib-section-label">
+        <span>Recent</span>
+        <span>1</span>
+      </div>
+      <div class="lib-file-card">
+        <div class="lib-check">
+          <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3"><polyline points="20 6 9 17 4 12"/></svg>
+        </div>
+        <div>
+          <div class="lib-file-name" id="libFileName">020202-v3.pdf</div>
+          <div class="lib-file-meta">100 fake ICs · 1 page</div>
+        </div>
+      </div>
+      <div class="lib-section-label" style="margin-top:14px;">
+        <span>Other</span>
+        <span>0</span>
+      </div>
+      <div class="lib-muted">No other files</div>
+    </aside>
+
+    <!-- Center Viewport Column -->
+    <div class="center-col">
+      <!-- Top App Toolbar -->
+      <header class="main-toolbar">
+        <div class="toolbar-tabs">
+          <button class="tb-tab">Viewer</button>
+          <button class="tb-tab">View</button>
+          <button class="tb-tab">Edit Text</button>
+          <button class="tb-tab">Accessibility</button>
+          <button class="tb-tab">Annotate</button>
+          <button class="tb-tab active">
+            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><rect x="3" y="5" width="18" height="14" rx="2"/><line x1="7" y1="12" x2="17" y2="12"/></svg>
+            Redact
+          </button>
+          <button class="tb-tab">Fill Form</button>
+        </div>
+        <div class="toolbar-right">
+          <span class="tb-search-fake">
+            <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+            Search Stirling
+            <span class="tb-kbd">Ctrl+K</span>
+          </span>
+          <button class="tb-tab" title="Print" onclick="showToast('Simulated print preview')">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="6 9 6 2 18 2 18 9"/><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><rect x="6" y="14" width="12" height="8"/></svg>
+          </button>
+          <button class="tb-tab" title="Download" onclick="showToast('Simulated PDF download')">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+          </button>
+        </div>
+      </header>
+
+      <!-- Feature 3: Manual Mode Search & Mark Bar -->
+      <div id="searchMarkBar" class="search-mark-bar hidden callout-ring">
+        <span class="ui-callout">3</span>
+        <div class="sm-input-wrap">
+          <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="#64748b" stroke-width="2" style="margin-right:6px;flex-shrink:0;"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+          <input id="smQuery" type="text" placeholder="Search text, phrase, or regex..." oninput="runManualSearch()" />
+        </div>
+        <div class="sm-flags">
+          <button id="smFlagRegex" class="flag-btn" title="Use Regex" onclick="toggleSmFlag('regex')">.*</button>
+          <button id="smFlagCase" class="flag-btn" title="Case Sensitive" onclick="toggleSmFlag('case')">Aa</button>
+          <button id="smFlagWhole" class="flag-btn" title="Whole Word" onclick="toggleSmFlag('whole')">Whole</button>
+          <button id="smFlagHyphen" class="flag-btn active" title="Match across line breaks after hyphen" onclick="toggleSmFlag('hyphen')">Hyphen-Wrap</button>
+        </div>
+        <div class="sm-nav">
+          <span id="smCounter">0 / 0</span>
+          <button class="sm-icon-btn" title="Previous match" onclick="stepManualSearch(-1)">▲</button>
+          <button class="sm-icon-btn" title="Next match" onclick="stepManualSearch(1)">▼</button>
+        </div>
+        <button class="sm-btn" onclick="markCurrentSearchHit()">Mark Match</button>
+        <button class="sm-btn sm-btn-primary" onclick="requestMarkAll()">Mark All Matches</button>
+      </div>
+
+      <!-- Inline confirmation banner when Mark All > 10 -->
+      <div id="inlineConfirm" class="inline-confirm hidden">
+        <span id="inlineConfirmText">Mark all matches as pending redactions?</span>
+        <div style="display:flex;gap:6px;">
+          <button class="sm-btn sm-btn-primary" onclick="confirmMarkAll()">Confirm Mark All</button>
+          <button class="sm-btn" onclick="cancelMarkAll()">Cancel</button>
+        </div>
+      </div>
+
+      <!-- PDF Viewport -->
+      <div class="pdf-viewport" id="pdfViewport">
+        <!-- Edge-style interactive Ctrl+F bar -->
+        <div id="ctrlFBar" class="find-bar-overlay hidden">
+          <input id="ctrlFInput" type="text" placeholder="Find in PDF..." oninput="runCtrlF()" onkeydown="handleCtrlFKey(event)" />
+          <span id="ctrlFCount" class="find-count">0 / 0</span>
+          <button title="Previous" onclick="stepCtrlF(-1)">▲</button>
+          <button title="Next" onclick="stepCtrlF(1)">▼</button>
+          <button title="Close" onclick="closeCtrlF()">✕</button>
+        </div>
+
+        <!-- Exact synthetic 020202-v3.pdf sheet -->
+        <div id="pdfSheet" class="pdf-sheet"></div>
+
+        <!-- Compact Viewer Bottom Toolbar -->
+        <div class="viewer-bottom-bar">
+          <button class="vb-btn" title="First">&laquo;</button>
+          <button class="vb-btn" title="Previous">&lsaquo;</button>
+          <span style="font-weight:600;padding:0 4px;">1 / 1</span>
+          <button class="vb-btn" title="Next">&rsaquo;</button>
+          <button class="vb-btn" title="Last">&raquo;</button>
+          <span class="vb-divider"></span>
+          <button class="vb-btn" title="Zoom Out" onclick="adjustZoom(-10)">−</button>
+          <span id="zoomLabel" style="min-width:38px;text-align:center;font-weight:600;">100%</span>
+          <button class="vb-btn" title="Zoom In" onclick="adjustZoom(10)">+</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Right Sidebar: PDF Processor -> Redact -->
+    <aside class="right-sidebar">
+      <div class="rs-top-header">
+        <span>PDF Processor</span>
+        <span style="font-size:10px;color:#94a3b8;">v3.6.2</span>
+      </div>
+      <div class="rs-tool-title">
+        <span>Redact</span>
+        <span style="color:#94a3b8;font-size:14px;">✕</span>
+      </div>
+
+      <div class="rs-scroll">
+        <!-- Step 1: Files -->
+        <div class="rs-step">
+          <div class="rs-step-header">
+            <span><span class="rs-step-num">1</span>Files</span>
+            <span style="color:#94a3b8;">+</span>
+          </div>
+          <div class="file-pill">
+            <span>020202-v3.pdf</span>
+            <span style="color:#64748b;font-size:10.5px;">100 ICs</span>
+          </div>
+        </div>
+
+        <!-- Step 2: Redaction Method -->
+        <div class="rs-step">
+          <div class="rs-step-header">
+            <span><span class="rs-step-num">2</span>Redaction Method</span>
+          </div>
+          <div class="seg-toggle">
+            <button id="btnTabAuto" class="active" onclick="setRedactTab('automatic')">Automatic</button>
+            <button id="btnTabManual" onclick="setRedactTab('manual')">Manual</button>
+          </div>
+        </div>
+
+        <!-- AUTOMATIC MODE SETTINGS -->
+        <div id="panelAutomatic" style="display:flex;flex-direction:column;gap:12px;">
+          <div class="rs-step">
+            <div class="rs-step-header">
+              <span><span class="rs-step-num">3</span>Redaction Settings</span>
+            </div>
+            <div class="common-types">
+              <label><input type="checkbox" disabled /> Social Security numbers</label>
+              <label><input type="checkbox" disabled /> Credit / debit cards</label>
+              <label><input type="checkbox" disabled /> IBANs / Email addresses</label>
+              <label><input type="checkbox" disabled /> Phone numbers</label>
+            </div>
+            <div class="sub-label">
+              <span>Words to Redact</span>
+              <span style="color:#64748b;font-weight:400;font-size:10.5px;">Plain or regex</span>
+            </div>
+            <div id="wordChips" class="word-chips"></div>
+            <div class="add-word-row">
+              <input id="newWordInput" type="text" placeholder="Enter a word" onkeydown="if(event.key==='Enter') addWordFromInput()" />
+              <button class="btn-add" onclick="addWordFromInput()">+ Add</button>
+            </div>
+            <div class="quick-fills">
+              <button class="qf-btn" onclick="quickSetWord('020202-02-0202')">020202-02-0202</button>
+              <button class="qf-btn" onclick="quickSetWord('020202-\\s*02-\\s*0202')">020202-\s*02-\s*0202</button>
+            </div>
+            <div id="autoRegexError" class="inline-error" style="display:none;"></div>
+          </div>
+
+          <div class="rs-step">
+            <div class="rs-step-header">
+              <span><span class="rs-step-num">4</span>Advanced</span>
+            </div>
+            <div class="adv-row">
+              <div class="adv-input-group">
+                <span>Box Colour</span>
+                <span style="display:inline-flex;align-items:center;gap:5px;font-family:monospace;">
+                  <span style="display:inline-block;width:14px;height:14px;background:#000;border-radius:3px;"></span>
+                  #000000
+                </span>
+              </div>
+              <div class="adv-input-group">
+                <span>Custom Extra Padding</span>
+                <input type="number" step="0.1" value="0.1" />
+              </div>
+
+              <!-- Feature 1: Proposed cross-line hyphen matching -->
+              <label id="wrapFeature1" class="adv-check feature-highlight callout-ring" title="Detects wrapped IDs like 020202- / 02-0202 and 020202-02- / 0202 automatically in plain-text mode without requiring regex \s*.">
+                <input type="checkbox" id="chkHyphenWrap" checked />
+                <span style="flex:1;font-weight:600;color:#1e40af;">Match across line breaks after hyphen</span>
+                <span class="ui-callout">1</span>
+              </label>
+
+              <label class="adv-check">
+                <input type="checkbox" id="chkUseRegex" />
+                <span>Use Regex</span>
+              </label>
+              <label class="adv-check">
+                <input type="checkbox" id="chkWholeWord" />
+                <span>Whole Word Search</span>
+              </label>
+              <label class="adv-check">
+                <input type="checkbox" id="chkCaseSensitive" />
+                <span>Case Sensitive Matching</span>
+              </label>
+              <label class="adv-check">
+                <input type="checkbox" id="chkPdfImage" />
+                <span>Convert PDF to PDF-Image</span>
+              </label>
+            </div>
+          </div>
+        </div>
+
+        <!-- MANUAL MODE QUEUE -->
+        <div id="panelManual" style="display:none;flex-direction:column;gap:10px;">
+          <div id="manualProposedBox" class="rs-step">
+            <div class="rs-step-header">
+              <span>Pending Marks Review Queue</span>
+            </div>
+            <div id="queueChips" class="queue-chips"></div>
+            <div class="queue-tabs">
+              <button class="q-tab active" id="qTabAll" onclick="setQueueFilter('all')">All</button>
+              <button class="q-tab" id="qTabWrapped" onclick="setQueueFilter('wrapped')">Wrapped (0)</button>
+              <button class="q-tab" id="qTabSingle" onclick="setQueueFilter('single')">Single (0)</button>
+            </div>
+            <div id="queueList" class="queue-list"></div>
+            <div style="font-size:10.5px;color:#64748b;margin-top:6px;">Tip: Click any IC on the PDF sheet to toggle a pending mark manually.</div>
+          </div>
+
+          <div id="manualLegacyBox" class="legacy-box" style="display:none;">
+            <strong>Legacy Manual Mode (v3.6.2)</strong><br />
+            Draw boxes freehand over the PDF canvas. No Search &amp; Mark bar, no automatic pre-populated marks, and no pending-marks review queue are available in v3.6.2.
+          </div>
+        </div>
+
+        <!-- STEP 5: POST-REDACTION REVIEW -->
+        <div id="panelReview" style="display:none;flex-direction:column;gap:10px;">
+          <div class="rs-step">
+            <div class="rs-step-header">
+              <span><span class="rs-step-num">5</span>Review</span>
+            </div>
+            <div class="review-thumb-card">
+              <div class="mini-pdf">
+                <div class="mini-pdf-bar" style="width:92%;"></div>
+                <div class="mini-pdf-bar" style="width:84%;"></div>
+                <div class="mini-pdf-bar" style="width:95%;"></div>
+                <div class="mini-pdf-bar" style="width:80%;"></div>
+                <div class="mini-pdf-bar" style="width:90%;"></div>
+                <div class="mini-pdf-bar" style="width:45%;margin-left:auto;"></div>
+              </div>
+              <div style="min-width:0;">
+                <div style="font-weight:700;font-size:12px;word-break:break-all;">redact-020202-v3.pdf</div>
+                <div style="font-size:11px;color:#64748b;margin-top:2px;">35.11 KB · application/pdf</div>
+                <div id="reviewTimestamp" style="font-size:10.5px;color:#94a3b8;margin-top:2px;"></div>
+              </div>
+            </div>
+
+            <div class="footer-row-2" style="margin-bottom:8px;">
+              <button class="btn-dark secondary" onclick="resetDocument()">Undo</button>
+              <button class="btn-dark" onclick="showToast('Simulated download: redact-020202-v3.pdf')">Download</button>
+            </div>
+
+            <!-- Feature 4: Post-Redaction Verification Hint (Proposed HITL ONLY) -->
+            <div id="verifyHintCard" class="verify-card callout-ring">
+              <div class="verify-card-header">
+                <span>Verify before sharing</span>
+                <span class="ui-callout">4</span>
+              </div>
+              <div id="verifyStatLine" class="verify-stat">100 redaction marks applied</div>
+              <div>
+                Press <strong>Ctrl+F</strong> and search <strong>only the digits after the hyphen</strong> (e.g., <code>0202</code> or <code>02-0202</code>) rather than the full string, because full-string search skips line breaks. Check that copying redacted areas reveals no text. For maximum security, enable <strong>Convert PDF to PDF-Image</strong> and run <strong>Sanitise</strong>.
+              </div>
+              <button class="btn-primary-blue" onclick="openCtrlF('0202')">Run Ctrl+F Check</button>
+              <button class="btn-dark secondary" onclick="openNotepadModal()">Simulate Select-All Copy (Notepad)</button>
+            </div>
+
+            <div style="font-size:11.5px;font-weight:600;color:#475569;margin-top:10px;">Edit your new file(s)</div>
+            <div class="post-tools-grid">
+              <button class="post-tool-btn" onclick="showToast('Compress tool (simulated)')">Compress</button>
+              <button class="post-tool-btn" onclick="showToast('Convert tool (simulated)')">Convert</button>
+              <button class="post-tool-btn" onclick="showToast('Sanitise removes metadata & links (simulated)')">Sanitise</button>
+              <button class="post-tool-btn" onclick="showToast('Split tool (simulated)')">Split</button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Right Sidebar Sticky Action Footer -->
+      <div id="rsFooterAuto" class="rs-footer">
+        <div id="wrapFeature2" class="callout-ring">
+          <button class="btn-primary-blue" onclick="markForRedactionReview()">
+            <span>Mark for Redaction (Review in Manual Mode)</span>
+            <span class="ui-callout" style="background:#fff;color:#2563eb;">2</span>
+          </button>
+        </div>
+        <button id="btnAutoRedact" class="btn-dark secondary" onclick="executeImmediateRedact()">Redact Immediately</button>
+        <div id="skipReviewWarn" class="skip-warn">Skips human review queue before permanent deletion.</div>
+      </div>
+
+      <div id="rsFooterManual" class="rs-footer" style="display:none;">
+        <div class="footer-row-2">
+          <button class="btn-dark secondary" onclick="undoPending()">Undo</button>
+          <button class="btn-dark secondary" onclick="clearAllPending()">Clear All</button>
+        </div>
+        <button id="btnApplyRedactions" class="btn-primary-blue" onclick="applyPendingRedactions()">Apply Redactions (0)</button>
+      </div>
+    </aside>
+  </div>
+
+  <!-- Notepad Simulation Modal -->
+  <div id="notepadModal" class="modal-backdrop hidden" onclick="if(event.target===this) closeNotepadModal()">
+    <div class="modal-box">
+      <div class="modal-header">
+        <span>Windows Notepad — Simulated Ctrl+A / Ctrl+C Paste</span>
+        <button onclick="closeNotepadModal()">✕</button>
+      </div>
+      <div class="modal-body">
+        <div id="notepadStatus" style="font-size:12px;font-weight:600;"></div>
+        <div id="notepadScreen" class="notepad-screen"></div>
+        <div style="display:flex;justify-content:flex-end;">
+          <button class="btn-dark" style="width:auto;padding:7px 16px;" onclick="closeNotepadModal()">Close</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast -->
+  <div id="toast" class="toast hidden"></div>
+
+  <script>
+    /* =====================================================================
+       DATA MODEL: Exact synthetic 020202-v3.pdf geometry
+       - 90 single-line occurrences of 020202-02-0202
+       - 9 first-hyphen wraps: "020202-" + "\n" + "02-0202"
+       - 1 second-hyphen wrap: "020202-02-" + "\n" + "0202"
+       - 1 negative control line: "This text should not be redacted at all: 020202-"
+       ===================================================================== */
+    const tokens = []; // Each token: { id, kind: 'single'|'wrap1'|'wrap2'|'control', part1, part2, fullPlain, fullRaw }
+    let protoMode = 'proposed'; // 'current' | 'proposed'
+    let redactTab = 'automatic'; // 'automatic' | 'manual' | 'review'
+    let wordsToRedact = ['020202-02-0202'];
+    let pendingSet = new Set();
+    let redactedSet = new Set();
+    let pendingHistory = [];
+    let queueFilter = 'all';
+    let zoomPct = 100;
+
+    // Manual Search & Mark bar state
+    let smFlags = { regex: false, case: false, whole: false, hyphen: true };
+    let smHits = []; // token IDs
+    let smActiveIdx = -1;
+    let pendingMarkAllIds = [];
+
+    // Ctrl+F bar state
+    let ctrlFHitMarks = [];
+    let ctrlFActiveIdx = -1;
+    let toastTimer = null;
+
+    function buildDocumentModel() {
+      tokens.length = 0;
+      let id = 1;
+      // 9 alternating wrap pairs => 9 * (5 + 5) = 90 single-line + 9 first-hyphen wraps = 99
+      for (let pair = 0; pair < 9; pair++) {
+        for (let i = 0; i < 5; i++) {
+          tokens.push({ id: 'ic-' + (id++), kind: 'single', part1: '020202-02-0202', part2: null, fullRaw: '020202-02-0202' });
+        }
+        tokens.push({ id: 'ic-' + (id++), kind: 'wrap1', part1: '020202-', part2: '02-0202', fullRaw: '020202-\n02-0202' });
+        for (let i = 0; i < 5; i++) {
+          tokens.push({ id: 'ic-' + (id++), kind: 'single', part1: '020202-02-0202', part2: null, fullRaw: '020202-02-0202' });
+        }
+      }
+      // 1 second-hyphen wrap = 100th target IC
+      tokens.push({ id: 'ic-' + (id++), kind: 'wrap2', part1: '020202-02-', part2: '0202', fullRaw: '020202-02-\n0202' });
+      // Negative control line
+      tokens.push({ id: 'ctrl-1', kind: 'control', part1: 'This text should not be redacted at all: 020202-', part2: null, fullRaw: 'This text should not be redacted at all: 020202-' });
+    }
+
+    function renderPdfSheet() {
+      const sheet = document.getElementById('pdfSheet');
+      sheet.innerHTML = '';
+
+      // Helper to create an interactive token fragment span
+      function makeFrag(tok, text) {
+        const span = document.createElement('span');
+        span.className = 'ic-frag';
+        span.dataset.tokenId = tok.id;
+        span.textContent = text;
+        if (pendingSet.has(tok.id) && !redactedSet.has(tok.id)) span.classList.add('pending');
+        if (redactedSet.has(tok.id)) span.classList.add('redacted');
+        span.title = tok.kind === 'control' ? 'Negative control line' : `${tok.id} (${labelKind(tok.kind)}) — click in Manual mode to toggle`;
+        span.addEventListener('click', () => onTokenClick(tok.id));
+        return span;
+      }
+
+      // Render 9 wrap pairs (18 lines)
+      let idx = 0;
+      for (let pair = 0; pair < 9; pair++) {
+        const line1 = document.createElement('div');
+        line1.className = 'pdf-line';
+        for (let i = 0; i < 5; i++) {
+          line1.appendChild(makeFrag(tokens[idx++], '020202-02-0202'));
+          const sp = document.createElement('span');
+          sp.className = 'pdf-space';
+          sp.textContent = ' ';
+          line1.appendChild(sp);
+        }
+        const wrapTok = tokens[idx++]; // wrap1
+        line1.appendChild(makeFrag(wrapTok, wrapTok.part1));
+        sheet.appendChild(line1);
+
+        const line2 = document.createElement('div');
+        line2.className = 'pdf-line';
+        line2.appendChild(makeFrag(wrapTok, wrapTok.part2));
+        for (let i = 0; i < 5; i++) {
+          const sp = document.createElement('span');
+          sp.className = 'pdf-space';
+          sp.textContent = ' ';
+          line2.appendChild(sp);
+          line2.appendChild(makeFrag(tokens[idx++], '020202-02-0202'));
+        }
+        sheet.appendChild(line2);
+      }
+
+      // 2nd-hyphen wrap (100th IC)
+      const w2 = tokens[idx++];
+      const w2l1 = document.createElement('div');
+      w2l1.className = 'pdf-second-wrap-line1';
+      w2l1.appendChild(makeFrag(w2, w2.part1));
+      sheet.appendChild(w2l1);
+
+      const w2l2 = document.createElement('div');
+      w2l2.className = 'pdf-second-wrap-line2';
+      w2l2.appendChild(makeFrag(w2, w2.part2));
+      sheet.appendChild(w2l2);
+
+      // Negative control line
+      const ctrl = tokens[idx++];
+      const ctrlLine = document.createElement('div');
+      ctrlLine.className = 'pdf-control-line';
+      ctrlLine.appendChild(makeFrag(ctrl, ctrl.part1));
+      sheet.appendChild(ctrlLine);
+
+      updateManualClickableState();
+      applySearchHighlights();
+      if (!document.getElementById('ctrlFBar').classList.contains('hidden')) {
+        runCtrlF();
+      }
+    }
+
+    function labelKind(kind) {
+      if (kind === 'single') return 'Single-line';
+      if (kind === 'wrap1') return '1st-hyphen wrap';
+      if (kind === 'wrap2') return '2nd-hyphen wrap';
+      return 'Other text';
+    }
+
+    function escapeRegex(str) {
+      return str.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+    }
+
+    /* Core Matching Engine */
+    function matchTokens(pattern, opts) {
+      // opts: { useRegex, hyphenWrap, caseSensitive, wholeWord }
+      const p = (pattern || '').trim();
+      if (!p) return { ids: [], error: null };
+
+      let reStr = '';
+      try {
+        if (opts.useRegex) {
+          reStr = p;
+        } else {
+          reStr = escapeRegex(p);
+          if (opts.hyphenWrap) {
+            // Allow whitespace/newlines after every hyphen
+            reStr = reStr.replace(/-/g, '-\\s*');
+          }
+        }
+        if (opts.wholeWord) {
+          reStr = `\\b(?:${reStr})\\b`;
+        }
+        const flags = opts.caseSensitive ? '' : 'i';
+        const re = new RegExp(reStr, flags);
+        const ids = [];
+        tokens.forEach((tok) => {
+          if (redactedSet.has(tok.id)) return;
+          if (re.test(tok.fullRaw)) {
+            ids.push(tok.id);
+          }
+        });
+        return { ids, error: null };
+      } catch (e) {
+        return { ids: [], error: 'Invalid regex: ' + e.message };
+      }
+    }
+
+    /* ================= PROTOTYPE MODE & UI SWITCHING ================= */
+    function setProtoMode(mode) {
+      protoMode = mode;
+      document.getElementById('btnModeCurrent').classList.toggle('active', mode === 'current');
+      document.getElementById('btnModeProposed').classList.toggle('active', mode === 'proposed');
+
+      const isProposed = mode === 'proposed';
+      document.getElementById('wrapFeature1').style.display = isProposed ? 'flex' : 'none';
+      document.getElementById('wrapFeature2').style.display = isProposed ? 'block' : 'none';
+      document.getElementById('skipReviewWarn').style.display = isProposed ? 'block' : 'none';
+      document.getElementById('btnAutoRedact').textContent = isProposed ? 'Redact Immediately' : 'Redact';
+      document.getElementById('btnAutoRedact').classList.toggle('secondary', isProposed);
+      document.getElementById('verifyHintCard').style.display = isProposed ? 'flex' : 'none';
+      document.getElementById('ribbonVerifyBtn').style.display = isProposed ? 'none' : 'inline-flex';
+      document.getElementById('protoLegend').style.opacity = isProposed ? '1' : '0.45';
+
+      // Sync manual mode boxes
+      updateTabVisibility();
+      if (!isProposed) {
+        document.getElementById('chkHyphenWrap').checked = false;
+        showToast('Switched to Current v3.6.2 (plain-text mode skips wrapped hyphens; no HITL review).');
+      } else {
+        document.getElementById('chkHyphenWrap').checked = true;
+        showToast('Switched to Proposed HITL mode (Find → Review → Verify).');
+      }
+    }
+
+    function setRedactTab(tab) {
+      redactTab = tab;
+      document.getElementById('btnTabAuto').classList.toggle('active', tab === 'automatic');
+      document.getElementById('btnTabManual').classList.toggle('active', tab === 'manual');
+      updateTabVisibility();
+      updateManualClickableState();
+      if (tab === 'manual') {
+        renderQueue();
+      }
+    }
+
+    function updateTabVisibility() {
+      const isProposed = protoMode === 'proposed';
+      document.getElementById('panelAutomatic').style.display = redactTab === 'automatic' ? 'flex' : 'none';
+      document.getElementById('panelManual').style.display = redactTab === 'manual' ? 'flex' : 'none';
+      document.getElementById('panelReview').style.display = redactTab === 'review' ? 'flex' : 'none';
+
+      document.getElementById('rsFooterAuto').style.display = redactTab === 'automatic' ? 'flex' : 'none';
+      document.getElementById('rsFooterManual').style.display = redactTab === 'manual' && isProposed ? 'flex' : 'none';
+
+      document.getElementById('searchMarkBar').classList.toggle('hidden', !(redactTab === 'manual' && isProposed));
+      document.getElementById('manualProposedBox').style.display = isProposed ? 'block' : 'none';
+      document.getElementById('manualLegacyBox').style.display = isProposed ? 'none' : 'block';
+    }
+
+    function updateManualClickableState() {
+      document.getElementById('pdfSheet').classList.toggle('manual-clickable', redactTab === 'manual' && protoMode === 'proposed');
+    }
+
+    function toggleCallouts(checked) {
+      document.body.classList.toggle('hide-callouts', !checked);
+    }
+
+    function toggleLegend() {
+      document.getElementById('protoLegend').classList.toggle('hidden');
+    }
+
+    /* ================= WORDS TO REDACT ================= */
+    function renderWordChips() {
+      const wrap = document.getElementById('wordChips');
+      wrap.innerHTML = '';
+      wordsToRedact.forEach((w, i) => {
+        const chip = document.createElement('span');
+        chip.className = 'word-chip';
+        chip.innerHTML = `<span>${escapeHtml(w)}</span>`;
+        const x = document.createElement('button');
+        x.textContent = '×';
+        x.onclick = () => { wordsToRedact.splice(i, 1); renderWordChips(); };
+        chip.appendChild(x);
+        wrap.appendChild(chip);
+      });
+    }
+
+    function addWordFromInput() {
+      const inp = document.getElementById('newWordInput');
+      const val = inp.value.trim();
+      if (!val) return;
+      if (!wordsToRedact.includes(val)) {
+        wordsToRedact.push(val);
+        renderWordChips();
+      }
+      inp.value = '';
+    }
+
+    function quickSetWord(val) {
+      wordsToRedact = [val];
+      renderWordChips();
+      if (val.includes('\\s*')) {
+        document.getElementById('chkUseRegex').checked = true;
+        showToast('Loaded regex workaround with Use Regex enabled.');
+      } else {
+        document.getElementById('chkUseRegex').checked = false;
+      }
+    }
+
+    function collectAutomaticMatches() {
+      const errBox = document.getElementById('autoRegexError');
+      errBox.style.display = 'none';
+      if (wordsToRedact.length === 0) {
+        showToast('Add at least one word or regex pattern first.');
+        return null;
+      }
+      const opts = {
+        useRegex: document.getElementById('chkUseRegex').checked,
+        hyphenWrap: protoMode === 'proposed' && document.getElementById('chkHyphenWrap').checked,
+        caseSensitive: document.getElementById('chkCaseSensitive').checked,
+        wholeWord: document.getElementById('chkWholeWord').checked
+      };
+      const found = new Set();
+      for (const w of wordsToRedact) {
+        const res = matchTokens(w, opts);
+        if (res.error) {
+          errBox.textContent = res.error;
+          errBox.style.display = 'block';
+          return null;
+        }
+        res.ids.forEach((id) => found.add(id));
+      }
+      return Array.from(found);
+    }
+
+    /* ================= FEATURE 2: MARK FOR REDACTION -> MANUAL ================= */
+    function markForRedactionReview() {
+      const ids = collectAutomaticMatches();
+      if (!ids) return;
+      pushPendingHistory();
+      ids.forEach((id) => pendingSet.add(id));
+      setRedactTab('manual');
+      renderPdfSheet();
+      renderQueue();
+      const c = countKinds(ids);
+      showToast(`${ids.length} matches marked for review (${c.single} single-line, ${c.wrap1} 1st-hyphen wrap, ${c.wrap2} 2nd-hyphen wrap). Verify before clicking Apply.`);
+    }
+
+    /* ================= IMMEDIATE REDACT (AUTOMATIC) ================= */
+    function executeImmediateRedact() {
+      const ids = collectAutomaticMatches();
+      if (!ids) return;
+      ids.forEach((id) => {
+        pendingSet.delete(id);
+        redactedSet.add(id);
+      });
+      enterReviewPanel(ids.length);
+    }
+
+    /* ================= MANUAL MODE INTERACTIONS ================= */
+    function pushPendingHistory() {
+      pendingHistory.push(new Set(pendingSet));
+      if (pendingHistory.length > 20) pendingHistory.shift();
+    }
+
+    function onTokenClick(tokenId) {
+      if (redactTab !== 'manual' || protoMode !== 'proposed') return;
+      if (redactedSet.has(tokenId)) return;
+      pushPendingHistory();
+      if (pendingSet.has(tokenId)) {
+        pendingSet.delete(tokenId);
+      } else {
+        pendingSet.add(tokenId);
+      }
+      renderPdfSheet();
+      renderQueue();
+    }
+
+    function undoPending() {
+      if (pendingHistory.length === 0) {
+        showToast('Nothing to undo.');
+        return;
+      }
+      pendingSet = pendingHistory.pop();
+      renderPdfSheet();
+      renderQueue();
+      showToast('Undid last pending mark change.');
+    }
+
+    function clearAllPending() {
+      if (pendingSet.size === 0) return;
+      pushPendingHistory();
+      pendingSet.clear();
+      renderPdfSheet();
+      renderQueue();
+      showToast('Cleared all pending marks.');
+    }
+
+    function applyPendingRedactions() {
+      if (pendingSet.size === 0) {
+        showToast('No pending marks to apply.');
+        return;
+      }
+      const count = pendingSet.size;
+      pendingSet.forEach((id) => redactedSet.add(id));
+      pendingSet.clear();
+      enterReviewPanel(count);
+    }
+
+    function countKinds(ids) {
+      const res = { single: 0, wrap1: 0, wrap2: 0, control: 0 };
+      ids.forEach((id) => {
+        const tok = tokens.find((t) => t.id === id);
+        if (tok) res[tok.kind]++;
+      });
+      return res;
+    }
+
+    function setQueueFilter(f) {
+      queueFilter = f;
+      document.getElementById('qTabAll').classList.toggle('active', f === 'all');
+      document.getElementById('qTabWrapped').classList.toggle('active', f === 'wrapped');
+      document.getElementById('qTabSingle').classList.toggle('active', f === 'single');
+      renderQueue();
+    }
+
+    function renderQueue() {
+      const ids = Array.from(pendingSet);
+      const c = countKinds(ids);
+      const wrappedTotal = c.wrap1 + c.wrap2;
+
+      document.getElementById('queueChips').innerHTML = `
+        <span class="q-chip red">${ids.length} Pending</span>
+        <span class="q-chip">${c.single} Single-line</span>
+        <span class="q-chip blue">${c.wrap1} 1st-hyphen wrap</span>
+        <span class="q-chip blue">${c.wrap2} 2nd-hyphen wrap</span>
+        ${c.control ? `<span class="q-chip">${c.control} Other</span>` : ''}
+      `;
+      document.getElementById('qTabAll').textContent = `All (${ids.length})`;
+      document.getElementById('qTabWrapped').textContent = `Wrapped (${wrappedTotal})`;
+      document.getElementById('qTabSingle').textContent = `Single (${c.single})`;
+      document.getElementById('btnApplyRedactions').textContent = `Apply Redactions (${ids.length})`;
+
+      const list = document.getElementById('queueList');
+      list.innerHTML = '';
+      const filtered = ids.filter((id) => {
+        const tok = tokens.find((t) => t.id === id);
+        if (!tok) return false;
+        if (queueFilter === 'wrapped') return tok.kind === 'wrap1' || tok.kind === 'wrap2';
+        if (queueFilter === 'single') return tok.kind === 'single';
+        return true;
+      });
+
+      if (filtered.length === 0) {
+        list.innerHTML = `<div style="padding:12px;text-align:center;color:#94a3b8;font-size:11px;">No pending marks in this filter.</div>`;
+        return;
+      }
+
+      filtered.forEach((id) => {
+        const tok = tokens.find((t) => t.id === id);
+        const item = document.createElement('div');
+        item.className = 'queue-item';
+        const display = tok.kind === 'control' ? 'Control: 020202-' : `${tok.part1}${tok.part2 ? ' ↵ ' + tok.part2 : ''}`;
+        item.innerHTML = `
+          <span class="queue-item-text" title="${display}">${escapeHtml(display)}</span>
+          <span style="display:inline-flex;align-items:center;gap:4px;">
+            ${tok.kind.startsWith('wrap') ? `<span class="queue-item-tag">${tok.kind === 'wrap1' ? '1st wrap' : '2nd wrap'}</span>` : ''}
+            <button class="queue-item-remove" title="Remove pending mark">×</button>
+          </span>
+        `;
+        item.querySelector('.queue-item-text').onclick = () => focusToken(id);
+        item.querySelector('.queue-item-remove').onclick = (e) => {
+          e.stopPropagation();
+          pushPendingHistory();
+          pendingSet.delete(id);
+          renderPdfSheet();
+          renderQueue();
+        };
+        list.appendChild(item);
+      });
+    }
+
+    function focusToken(tokenId) {
+      document.querySelectorAll('.ic-frag.focused').forEach((el) => el.classList.remove('focused'));
+      const els = document.querySelectorAll(`.ic-frag[data-token-id="${tokenId}"]`);
+      if (els.length > 0) {
+        els.forEach((el) => el.classList.add('focused'));
+        els[0].scrollIntoView({ behavior: 'smooth', block: 'center' });
+        setTimeout(() => els.forEach((el) => el.classList.remove('focused')), 1500);
+      }
+    }
+
+    /* ================= FEATURE 3: MANUAL SEARCH & MARK BAR ================= */
+    function toggleSmFlag(flag) {
+      smFlags[flag] = !smFlags[flag];
+      document.getElementById('smFlagRegex').classList.toggle('active', smFlags.regex);
+      document.getElementById('smFlagCase').classList.toggle('active', smFlags.case);
+      document.getElementById('smFlagWhole').classList.toggle('active', smFlags.whole);
+      document.getElementById('smFlagHyphen').classList.toggle('active', smFlags.hyphen);
+      runManualSearch();
+    }
+
+    function runManualSearch() {
+      const q = document.getElementById('smQuery').value;
+      const res = matchTokens(q, {
+        useRegex: smFlags.regex,
+        caseSensitive: smFlags.case,
+        wholeWord: smFlags.whole,
+        hyphenWrap: smFlags.hyphen
+      });
+      if (res.error) {
+        smHits = [];
+        smActiveIdx = -1;
+        document.getElementById('smCounter').textContent = 'Err';
+        applySearchHighlights();
+        return;
+      }
+      smHits = res.ids;
+      smActiveIdx = smHits.length > 0 ? 0 : -1;
+      document.getElementById('smCounter').textContent = smHits.length > 0 ? `${smActiveIdx + 1} / ${smHits.length}` : '0 / 0';
+      applySearchHighlights();
+    }
+
+    function applySearchHighlights() {
+      document.querySelectorAll('.ic-frag').forEach((el) => {
+        el.classList.remove('search-hit', 'search-hit-active');
+      });
+      if (redactTab !== 'manual' || protoMode !== 'proposed') return;
+      smHits.forEach((id, idx) => {
+        const cls = idx === smActiveIdx ? 'search-hit-active' : 'search-hit';
+        document.querySelectorAll(`.ic-frag[data-token-id="${id}"]`).forEach((el) => el.classList.add(cls));
+      });
+    }
+
+    function stepManualSearch(dir) {
+      if (smHits.length === 0) return;
+      smActiveIdx = (smActiveIdx + dir + smHits.length) % smHits.length;
+      document.getElementById('smCounter').textContent = `${smActiveIdx + 1} / ${smHits.length}`;
+      applySearchHighlights();
+      focusToken(smHits[smActiveIdx]);
+    }
+
+    function markCurrentSearchHit() {
+      if (smHits.length === 0 || smActiveIdx < 0) {
+        showToast('No active search match to mark.');
+        return;
+      }
+      const id = smHits[smActiveIdx];
+      pushPendingHistory();
+      pendingSet.add(id);
+      renderPdfSheet();
+      renderQueue();
+      showToast(`Marked ${id} for review.`);
+    }
+
+    function requestMarkAll() {
+      if (smHits.length === 0) {
+        showToast('No matches to mark.');
+        return;
+      }
+      if (smHits.length > 10) {
+        pendingMarkAllIds = [...smHits];
+        document.getElementById('inlineConfirmText').textContent =
+          `Mark all ${smHits.length} matching items as pending redactions? You can review or undo before applying.`;
+        document.getElementById('inlineConfirm').classList.remove('hidden');
+      } else {
+        pushPendingHistory();
+        smHits.forEach((id) => pendingSet.add(id));
+        renderPdfSheet();
+        renderQueue();
+        showToast(`Marked ${smHits.length} match(es) for review.`);
+      }
+    }
+
+    function confirmMarkAll() {
+      pushPendingHistory();
+      pendingMarkAllIds.forEach((id) => pendingSet.add(id));
+      pendingMarkAllIds = [];
+      document.getElementById('inlineConfirm').classList.add('hidden');
+      renderPdfSheet();
+      renderQueue();
+      showToast('Marked all matches as pending redactions. Review before applying.');
+    }
+
+    function cancelMarkAll() {
+      pendingMarkAllIds = [];
+      document.getElementById('inlineConfirm').classList.add('hidden');
+    }
+
+    /* ================= FEATURE 4: POST-REDACTION REVIEW ================= */
+    function enterReviewPanel(appliedCount) {
+      smHits = [];
+      smActiveIdx = -1;
+      document.getElementById('smQuery').value = '';
+      document.getElementById('inlineConfirm').classList.add('hidden');
+      redactTab = 'review';
+      updateTabVisibility();
+      renderPdfSheet();
+
+      const now = new Date();
+      document.getElementById('reviewTimestamp').textContent = now.toLocaleString();
+      document.getElementById('libFileName').textContent = 'redact-020202-v3.pdf';
+
+      const totalRedacted = redactedSet.size;
+      const remainingTargets = tokens.filter((t) => t.kind !== 'control' && !redactedSet.has(t.id)).length;
+      const statLine = document.getElementById('verifyStatLine');
+      if (remainingTargets > 0) {
+        statLine.textContent = `${totalRedacted} applied — ${remainingTargets} target IC(s) untouched! Check with Ctrl+F.`;
+        statLine.style.color = '#b91c1c';
+      } else {
+        statLine.textContent = `${totalRedacted} redaction marks applied (all 100 target ICs removed).`;
+        statLine.style.color = '#15803d';
+      }
+      showToast(`Redaction complete: ${appliedCount} mark(s) applied.`);
+    }
+
+    /* ================= INTERACTIVE EDGE-STYLE CTRL+F ================= */
+    function openCtrlF(prefill) {
+      const bar = document.getElementById('ctrlFBar');
+      bar.classList.remove('hidden');
+      const inp = document.getElementById('ctrlFInput');
+      if (prefill !== undefined) inp.value = prefill;
+      inp.focus();
+      runCtrlF();
+    }
+
+    function closeCtrlF() {
+      document.getElementById('ctrlFBar').classList.add('hidden');
+      clearCtrlFMarks();
+    }
+
+    function clearCtrlFMarks() {
+      document.querySelectorAll('mark.ctrlf-hit').forEach((m) => {
+        const parent = m.parentNode;
+        parent.replaceChild(document.createTextNode(m.textContent), m);
+        parent.normalize();
+      });
+      ctrlFHitMarks = [];
+      ctrlFActiveIdx = -1;
+    }
+
+    function runCtrlF() {
+      clearCtrlFMarks();
+      const query = document.getElementById('ctrlFInput').value;
+      if (!query) {
+        document.getElementById('ctrlFCount').textContent = '0 / 0';
+        return;
+      }
+
+      const re = new RegExp(escapeRegex(query), 'gi');
+      document.querySelectorAll('.ic-frag:not(.redacted)').forEach((frag) => {
+        const text = frag.textContent;
+        if (!re.test(text)) return;
+        re.lastIndex = 0;
+        const nodes = document.createDocumentFragment();
+        let last = 0;
+        let m;
+        while ((m = re.exec(text)) !== null) {
+          if (m.index > last) nodes.appendChild(document.createTextNode(text.slice(last, m.index)));
+          const mark = document.createElement('mark');
+          mark.className = 'ctrlf-hit';
+          mark.textContent = m[0];
+          nodes.appendChild(mark);
+          ctrlFHitMarks.push(mark);
+          last = m.index + m[0].length;
+        }
+        if (last < text.length) nodes.appendChild(document.createTextNode(text.slice(last)));
+        frag.textContent = '';
+        frag.appendChild(nodes);
+      });
+
+      if (ctrlFHitMarks.length > 0) {
+        ctrlFActiveIdx = 0;
+        ctrlFHitMarks[0].classList.add('active');
+        ctrlFHitMarks[0].scrollIntoView({ behavior: 'smooth', block: 'center' });
+        document.getElementById('ctrlFCount').textContent = `1 / ${ctrlFHitMarks.length}`;
+      } else {
+        document.getElementById('ctrlFCount').textContent = '0 / 0';
+      }
+    }
+
+    function stepCtrlF(dir) {
+      if (ctrlFHitMarks.length === 0) return;
+      ctrlFHitMarks[ctrlFActiveIdx].classList.remove('active');
+      ctrlFActiveIdx = (ctrlFActiveIdx + dir + ctrlFHitMarks.length) % ctrlFHitMarks.length;
+      ctrlFHitMarks[ctrlFActiveIdx].classList.add('active');
+      ctrlFHitMarks[ctrlFActiveIdx].scrollIntoView({ behavior: 'smooth', block: 'center' });
+      document.getElementById('ctrlFCount').textContent = `${ctrlFActiveIdx + 1} / ${ctrlFHitMarks.length}`;
+    }
+
+    function handleCtrlFKey(e) {
+      if (e.key === 'Enter') stepCtrlF(e.shiftKey ? -1 : 1);
+      if (e.key === 'Escape') closeCtrlF();
+    }
+
+    /* ================= SIMULATED NOTEPAD COPY CHECK ================= */
+    function openNotepadModal() {
+      const remaining = tokens.filter((t) => !redactedSet.has(t.id));
+      const leakedTargets = remaining.filter((t) => t.kind !== 'control');
+      const status = document.getElementById('notepadStatus');
+      if (leakedTargets.length === 0) {
+        status.textContent = 'PASS — Underlying text truly removed. Only the unredacted negative control line remains:';
+        status.style.color = '#15803d';
+      } else {
+        status.textContent = `WARNING — ${leakedTargets.length} unredacted target IC(s) leaked into the copied text:`;
+        status.style.color = '#b91c1c';
+      }
+      const lines = remaining.map((t) => {
+        if (t.kind === 'control') return t.part1;
+        return t.part2 ? `${t.part1}\n${t.part2}` : t.part1;
+      });
+      document.getElementById('notepadScreen').textContent = lines.join('\n');
+      document.getElementById('notepadModal').classList.remove('hidden');
+    }
+
+    function closeNotepadModal() {
+      document.getElementById('notepadModal').classList.add('hidden');
+    }
+
+    /* ================= RESET / ZOOM / TOAST ================= */
+    function resetDocument() {
+      pendingSet.clear();
+      redactedSet.clear();
+      pendingHistory = [];
+      smHits = [];
+      smActiveIdx = -1;
+      closeCtrlF();
+      document.getElementById('inlineConfirm').classList.add('hidden');
+      document.getElementById('libFileName').textContent = '020202-v3.pdf';
+      setRedactTab('automatic');
+      renderPdfSheet();
+      showToast('Document reset to original unredacted 020202-v3.pdf.');
+    }
+
+    function adjustZoom(delta) {
+      zoomPct = Math.max(70, Math.min(140, zoomPct + delta));
+      document.getElementById('zoomLabel').textContent = zoomPct + '%';
+      document.getElementById('pdfSheet').style.transform = `scale(${zoomPct / 100})`;
+    }
+
+    function showToast(msg) {
+      const t = document.getElementById('toast');
+      t.textContent = msg;
+      t.classList.remove('hidden');
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => t.classList.add('hidden'), 3600);
+    }
+
+    function escapeHtml(s) {
+      return s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+    }
+
+    // Initialize prototype on load
+    window.addEventListener('DOMContentLoaded', () => {
+      buildDocumentModel();
+      renderWordChips();
+      renderPdfSheet();
+      setProtoMode('proposed');
+      setRedactTab('automatic');
+    });
+  </script>
+</body>
+</html>
